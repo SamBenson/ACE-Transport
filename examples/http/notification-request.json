@@ -1,0 +1,44 @@
+{
+  "method": "POST",
+  "url": "https://receiver.example.com/ace/webhook",
+  "headers": {
+    "Content-Type": "application/ace+json",
+    "Ace-Delivery-Id": "550e8400-e29b-41d4-a716-446655440000",
+    "Ace-Event-Uid": "9f2b1@example.org",
+    "Ace-Version": "3",
+    "User-Agent": "ACE-Publisher/1.0"
+  },
+  "body": {
+    "spec": "ACE/0.1",
+    "publisher": "https://calendar.example.org",
+    "version": 3,
+    "issued_at": "2025-11-03T12:12:00Z",
+    "event": {
+      "@type": "jsevent",
+      "uid": "9f2b1@example.org",
+      "title": "Design Review",
+      "start": "2025-11-04T15:00:00Z",
+      "duration": "PT30M",
+      "description": "Review final wireframes and copy with product/design.",
+      "location": "Room B4",
+      "participants": [
+        {
+          "name": "Alex",
+          "email": "alex@example.org",
+          "roles": ["chair"]
+        },
+        {
+          "name": "Sam",
+          "email": "sam@example.org",
+          "roles": ["required"]
+        }
+      ]
+    },
+    "sig": {
+      "alg": "EdDSA",
+      "kid": "https://calendar.example.org/.well-known/ace.jwks#key1",
+      "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imh0dHBzOi8vY2FsZW5kYXIuZXhhbXBsZS5vcmcvLndlbGwtS25vd24vYWNlLmp3a3Mja2V5MSJ9.eyJzcGVjIjoiQUNFLzAuMSIsInB1Ymxpc2hlciI6Imh0dHBzOi8vY2FsZW5kYXIuZXhhbXBsZS5vcmciLCJ2ZXJzaW9uIjozLCJpc3N1ZWRfYXQiOiIyMDI1LTExLTAzVDEyOjEyOjAwWiIsImV2ZW50Ijp7IkB0eXBlIjoianNldmVudCIsInVpZCI6IjlmMmIxQGV4YW1wbGUub3JnIiwidGl0bGUiOiJEZXNpZ24gUmV2aWV3Iiwic3RhcnQiOiIyMDI1LTExLTA0VDE1OjAwOjAwWiIsImR1cmF0aW9uIjoiUFQzME0iLCJkZXNjcmlwdGlvbiI6IlJldmlldyBmaW5hbCB3aXJlZnJhbWVzIGFuZCBjb3B5IHdpdGggcHJvZHVjdC9kZXNpZ24uIiwibG9jYXRpb24iOiJSb29tIEI0IiwicGFydGljaXBhbnRzIjpbeyJuYW1lIjoiQWxleCIsImVtYWlsIjoiYWxleEBleGFtcGxlLm9yZyIsInJvbGVzIjpbImNoYWlyIl19LHsibmFtZSI6IlNhbSIsImVtYWlsIjoic2FtQGV4YW1wbGUub3JnIiwicm9sZXMiOlsicmVxdWlyZWQiXX1dfX0.signature"
+    }
+  }
+}
+

@@ -1,0 +1,193 @@
+openapi: 3.1.0
+info:
+  title: ACE HTTP Push Transport API
+  version: 0.1.0
+  description: |
+    API specification for the ACE HTTP Push transport profile.
+    Publishers POST ACE envelopes to receiver endpoints, which verify signatures
+    and handle idempotency.
+  contact:
+    name: ACE Project
+    url: https://github.com/acespec/ace-transport-profiles
+
+servers:
+  - url: https://receiver.example.com
+    description: Example receiver endpoint
+
+paths:
+  /ace:
+    post:
+      summary: Receive ACE envelope
+      description: |
+        Accepts an ACE envelope via HTTP POST. The receiver MUST verify the
+        JWS signature and enforce version monotonicity.
+      operationId: receiveAceEnvelope
+      requestBody:
+        required: true
+        content:
+          application/ace+json:
+            schema:
+              type: object
+              description: |
+                ACE envelope as defined by ACE Specification v0.1.
+                The schema is intentionally open to allow for future envelope extensions.
+              additionalProperties: true
+              required:
+                - spec
+                - publisher
+                - version
+                - issued_at
+                - event
+                - sig
+              properties:
+                spec:
+                  type: string
+                  pattern: "^ACE/0\\.1$"
+                  example: "ACE/0.1"
+                publisher:
+                  type: string
+                  format: uri
+                  example: "https://calendar.example.org"
+                version:
+                  type: integer
+                  minimum: 1
+                  example: 3
+                issued_at:
+                  type: string
+                  format: date-time
+                  example: "2025-11-03T12:12:00Z"
+                type:
+                  type: string
+                  enum: [full, diff]
+                  default: full
+                baseVersion:
+                  type: integer
+                  minimum: 1
+                diff:
+                  type: object
+                  additionalProperties: true
+                reason:
+                  type: string
+                meta:
+                  type: object
+                  additionalProperties: true
+                event:
+                  type: object
+                  description: JSCalendar event object (RFC 8984)
+                  additionalProperties: true
+                sig:
+                  type: object
+                  required: [alg, kid, jws]
+                  properties:
+                    alg:
+                      type: string
+                      enum: [EdDSA, ES256]
+                    kid:
+                      type: string
+                      format: uri
+                    jws:
+                      type: string
+            example:
+              spec: "ACE/0.1"
+              publisher: "https://calendar.example.org"
+              version: 3
+              issued_at: "2025-11-03T12:12:00Z"
+              event:
+                "@type": "jsevent"
+                uid: "9f2b1@example.org"
+                title: "Design Review"
+                start: "2025-11-04T15:00:00Z"
+                duration: "PT30M"
+              sig:
+                alg: "EdDSA"
+                kid: "https://calendar.example.org/.well-known/ace.jwks#key1"
+                jws: "eyJhbGciOiJFZERTQSIsImtpZCI6Imh0dHBzOi8vY2FsZW5kYXIuZXhhbXBsZS5vcmcvLndlbGwtS25vd24vYWNlLmp3a3Mja2V5MSJ9..."
+      parameters:
+        - name: Ace-Delivery-Id
+          in: header
+          description: Unique identifier for this delivery attempt (enables idempotency)
+          required: false
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        - name: Ace-Event-Uid
+          in: header
+          description: The event.uid from the envelope payload (for quick lookups)
+          required: false
+          schema:
+            type: string
+          example: "9f2b1@example.org"
+        - name: Ace-Version
+          in: header
+          description: The version field from the envelope (for version conflict detection)
+          required: false
+          schema:
+            type: integer
+          example: 3
+      responses:
+        '202':
+          description: Envelope received and queued for processing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "accepted"
+                  delivery_id:
+                    type: string
+                    format: uuid
+                    example: "550e8400-e29b-41d4-a716-446655440000"
+                  processed_at:
+                    type: string
+                    format: date-time
+                    example: "2025-11-03T12:12:01Z"
+        '409':
+          description: Version conflict (receiver already has a newer version)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "version_conflict"
+                  message:
+                    type: string
+                    example: "Receiver already has version 4 for this event"
+                  current_version:
+                    type: integer
+                    example: 4
+                  received_version:
+                    type: integer
+                    example: 3
+        '422':
+          description: Envelope is invalid (malformed JSON, schema violation, or signature verification failed)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "signature_verification_failed"
+                  message:
+                    type: string
+                    example: "JWS signature verification failed"
+        '415':
+          description: Content-Type is not application/ace+json
+        '401':
+          description: Authentication required but missing or invalid
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+                example: 60
+        '500':
+          description: Server error (retry with exponential backoff)
+
